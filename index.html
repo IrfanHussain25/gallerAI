@@ -1,0 +1,416 @@
+<!-- <!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Image Classifier (AWS Rekognition)</title>
+
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      max-width: 700px;
+      margin: 40px auto;
+      text-align: center;
+    }
+    #preview {
+      margin-top: 15px;
+      max-width: 300px;
+      border-radius: 8px;
+      border: 1px solid #ccc;
+      display: none;
+    }
+    #status {
+      margin-top: 15px;
+      font-weight: bold;
+      font-size: 16px;
+    }
+    #results {
+      margin-top: 25px;
+      text-align: left;
+      display: none;
+    }
+    pre {
+      background: #f7f7f7;
+      padding: 15px;
+      border-radius: 8px;
+      font-size: 14px;
+    }
+    button {
+      padding: 10px 18px;
+      font-size: 15px;
+      border: none;
+      background: #007bff;
+      color: white;
+      border-radius: 6px;
+      cursor: pointer;
+    }
+    button:disabled {
+      background: #7aa7e1;
+      cursor: not-allowed;
+    }
+  </style>
+</head>
+<body>
+
+  <h2>AI Image Label Classifier</h2>
+  <p>Upload an image → S3 → Lambda → Rekognition → DynamoDB</p>
+
+  <input type="file" id="fileInput" accept="image/*" />
+  <br><br>
+  <button id="uploadBtn" disabled>Upload & Process</button>
+
+  <br><br>
+  <img id="preview" />
+
+  <div id="status"></div>
+
+  <div id="results">
+    <h3>Detected Labels:</h3>
+    <pre id="labels"></pre>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html> -->
+
+
+
+
+<!-- 
+
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AI Image Label Classifier</title>
+
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      text-align: center;
+      padding: 30px;
+      background: #f7f7f7;
+    }
+    h1 {
+      font-size: 26px;
+      margin-bottom: 5px;
+    }
+    #preview {
+      width: 300px;
+      margin: 20px auto;
+      display: none;
+      border-radius: 6px;
+      box-shadow: 0 3px 10px rgba(0,0,0,0.15);
+    }
+    button {
+      padding: 10px 16px;
+      background: #5a67ff;
+      color: white;
+      border: none;
+      border-radius: 6px;
+      cursor: pointer;
+      margin-top: 10px;
+      font-size: 15px;
+    }
+    button:disabled {
+      background: gray;
+      cursor: not-allowed;
+    }
+    #results {
+      margin-top: 25px;
+      display: none;
+      text-align: left;
+      width: 60%;
+      margin-left: auto;
+      margin-right: auto;
+      background: white;
+      padding: 20px;
+      border-radius: 8px;
+      box-shadow: 0 3px 10px rgba(0,0,0,0.17);
+    }
+    pre {
+      background: #f0f0f0;
+      padding: 10px;
+      border-radius: 5px;
+      overflow-x: auto;
+    }
+    #status {
+      font-size: 16px;
+      margin-top: 12px;
+      font-weight: bold;
+    }
+  </style>
+</head>
+<body>
+
+  <h1>AI Image Label Classifier</h1>
+  <p>Upload → S3 → Lambda → Rekognition → DynamoDB → Display!</p>
+
+  <input type="file" id="fileInput" accept="image/*"><br>
+  <button id="uploadBtn" disabled>Upload & Process</button>
+
+  <br>
+  <img id="preview" />
+
+  <p id="status"></p>
+
+  <div id="results">
+    <h3>Detected Labels:</h3>
+    <pre id="labels"></pre>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
+
+
+ -->
+
+
+
+
+
+
+
+
+
+
+
+
+<!DOCT<!DOCTYPE html>
+  <html lang="en">
+
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>AI Image Label Classifier</title>
+
+    <!-- Chart.js for confidence bars -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <style>
+      :root {
+        --primary: #5a67ff;
+        --bg: #f7f7f7;
+        --card: #ffffff;
+        --muted: #6b7280;
+        --ok: #16a34a;
+        --warn: #d97706;
+        --err: #dc2626;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        margin: 0;
+        background: var(--bg);
+        font-family: Arial, Helvetica, sans-serif;
+        color: #111;
+      }
+
+      .container {
+        max-width: 1100px;
+        margin: 40px auto;
+        padding: 0 16px;
+      }
+
+      h1 {
+        margin: 0 0 6px;
+        font-size: 28px;
+      }
+
+      p.sub {
+        margin: 0 0 20px;
+        color: var(--muted);
+      }
+
+      /* Two-column layout */
+      .grid {
+        display: grid;
+        grid-template-columns: 1fr 340px;
+        gap: 16px;
+        align-items: start;
+      }
+
+      @media (max-width: 900px) {
+        .grid {
+          grid-template-columns: 1fr;
+        }
+      }
+
+      .card {
+        background: var(--card);
+        border-radius: 12px;
+        box-shadow: 0 8px 24px rgba(0, 0, 0, 0.08);
+        padding: 20px;
+      }
+
+      .uploader {
+        display: grid;
+        gap: 12px;
+        align-items: start;
+      }
+
+      input[type="file"] {
+        width: 100%;
+        padding: 12px;
+        border: 1px solid #e5e7eb;
+        border-radius: 8px;
+        background: #fff;
+      }
+
+      button {
+        padding: 10px 16px;
+        background: var(--primary);
+        color: #fff;
+        border: none;
+        border-radius: 8px;
+        cursor: pointer;
+        font-weight: 600;
+      }
+
+      button.secondary {
+        background: #111;
+      }
+
+      button.danger {
+        background: var(--err);
+      }
+
+      button:disabled {
+        background: #a5b4fc;
+        cursor: not-allowed;
+      }
+
+      .status {
+        margin-top: 6px;
+        font-weight: 600;
+        min-height: 1.4em;
+      }
+
+      .status.ok {
+        color: var(--ok);
+      }
+
+      .status.warn {
+        color: var(--warn);
+      }
+
+      .status.err {
+        color: var(--err);
+      }
+
+      .preview {
+        width: 100%;
+        max-height: 360px;
+        object-fit: contain;
+        border-radius: 10px;
+        border: 1px solid #e5e7eb;
+        display: none;
+        background: #fff;
+      }
+
+      .meta {
+        font-size: 14px;
+        color: var(--muted);
+        margin-top: 6px;
+      }
+
+      .actions {
+        display: flex;
+        gap: 8px;
+        flex-wrap: wrap;
+      }
+
+      .results {
+        margin-top: 16px;
+      }
+
+      canvas {
+        width: 100% !important;
+        height: 420px !important;
+      }
+
+      /* history panel */
+      .history-title {
+        margin: 0 0 10px;
+      }
+
+      .history-list {
+        list-style: none;
+        margin: 0;
+        padding: 0;
+        max-height: 600px;
+        overflow: auto;
+        border: 1px solid #e5e7eb;
+        border-radius: 10px;
+        background: #fff;
+      }
+
+      .history-item {
+        padding: 10px 12px;
+        border-bottom: 1px solid #eee;
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+        cursor: pointer;
+      }
+
+      .history-item:hover {
+        background: #f9fafb;
+      }
+
+      .history-file {
+        font-weight: 600;
+      }
+
+      .history-ts {
+        font-size: 12px;
+        color: var(--muted);
+      }
+    </style>
+  </head>
+
+  <body>
+    <div class="container">
+      <h1>AI Image Label Classifier</h1>
+      <p class="sub">Upload → S3 → Lambda → Rekognition → DynamoDB → Visual results</p>
+
+      <div class="grid">
+        <!-- Left: main -->
+        <div class="card">
+          <div class="uploader">
+            <input id="fileInput" type="file" accept="image/*" />
+            <div class="actions">
+              <button id="uploadBtn" disabled>Upload & Process</button>
+              <button id="clearBtn" type="button" class="secondary">Clear</button>
+              <button id="downloadBtn" type="button" class="secondary" disabled>Download JSON</button>
+              <button id="deleteBtn" type="button" class="danger" disabled>Delete</button>
+            </div>
+            <div id="status" class="status"></div>
+            <img id="preview" class="preview" alt="Preview" />
+            <div class="meta" id="meta"></div>
+          </div>
+
+          <div class="results" id="results">
+            <h3 style="margin:14px 0 10px;">Detected Labels</h3>
+            <canvas id="labelsChart"></canvas>
+          </div>
+        </div>
+
+        <!-- Right: history -->
+        <div class="card">
+          <h3 class="history-title">Recent Uploads</h3>
+          <ul id="history" class="history-list"></ul>
+        </div>
+      </div>
+    </div>
+
+    <script src="app.js"></script>
+  </body>
+
+  </html>
