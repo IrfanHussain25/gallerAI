@@ -1,416 +1,415 @@
-<!-- <!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Image Classifier (AWS Rekognition)</title>
-
-  <style>
-    body {
-      font-family: Arial, sans-serif;
-      max-width: 700px;
-      margin: 40px auto;
-      text-align: center;
-    }
-    #preview {
-      margin-top: 15px;
-      max-width: 300px;
-      border-radius: 8px;
-      border: 1px solid #ccc;
-      display: none;
-    }
-    #status {
-      margin-top: 15px;
-      font-weight: bold;
-      font-size: 16px;
-    }
-    #results {
-      margin-top: 25px;
-      text-align: left;
-      display: none;
-    }
-    pre {
-      background: #f7f7f7;
-      padding: 15px;
-      border-radius: 8px;
-      font-size: 14px;
-    }
-    button {
-      padding: 10px 18px;
-      font-size: 15px;
-      border: none;
-      background: #007bff;
-      color: white;
-      border-radius: 6px;
-      cursor: pointer;
-    }
-    button:disabled {
-      background: #7aa7e1;
-      cursor: not-allowed;
-    }
-  </style>
-</head>
-<body>
-
-  <h2>AI Image Label Classifier</h2>
-  <p>Upload an image → S3 → Lambda → Rekognition → DynamoDB</p>
-
-  <input type="file" id="fileInput" accept="image/*" />
-  <br><br>
-  <button id="uploadBtn" disabled>Upload & Process</button>
-
-  <br><br>
-  <img id="preview" />
-
-  <div id="status"></div>
-
-  <div id="results">
-    <h3>Detected Labels:</h3>
-    <pre id="labels"></pre>
-  </div>
-
-  <script src="app.js"></script>
-</body>
-</html> -->
-
-
-
-
-<!-- 
-
-
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>AI Image Label Classifier</title>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AI Image Analyzer</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 
   <style>
+    :root {
+      --background: linear-gradient(135deg, #f5f6ff 0%, #ffffff 100%);
+      --surface: rgba(255, 255, 255, 0.85);
+      --primary-accent: #6D5BFF;
+      --secondary-accent: #00D1B2;
+      --text-primary: #1A1B2F;
+      --text-secondary: #7A7B8D;
+      --border: #EAEAEF;
+      --font-family: 'Inter', sans-serif;
+      --glow: 0 0 25px rgba(109, 91, 255, 0.2);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
     body {
-      font-family: Arial, sans-serif;
-      text-align: center;
-      padding: 30px;
-      background: #f7f7f7;
+      margin: 0;
+      background: var(--background);
+      font-family: var(--font-family);
+      color: var(--text-primary);
+      padding: 24px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      animation: fadeInBody 0.8s ease-out;
     }
+
+    @keyframes fadeInBody {
+      from {
+        opacity: 0;
+        transform: translateY(20px);
+      }
+
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
     h1 {
-      font-size: 26px;
-      margin-bottom: 5px;
+      font-size: 28px;
+      font-weight: 800;
+      background: linear-gradient(90deg, var(--primary-accent), var(--secondary-accent));
+      -webkit-background-clip: text;
+      color: transparent;
+      text-align: center;
+      margin-bottom: 8px;
+      letter-spacing: -0.5px;
     }
-    #preview {
-      width: 300px;
-      margin: 20px auto;
-      display: none;
-      border-radius: 6px;
-      box-shadow: 0 3px 10px rgba(0,0,0,0.15);
+
+    p.sub {
+      font-size: 16px;
+      color: var(--text-secondary);
+      margin-bottom: 40px;
+      text-align: center;
+      animation: fadeIn 1s ease-out;
     }
-    button {
-      padding: 10px 16px;
-      background: #5a67ff;
-      color: white;
-      border: none;
-      border-radius: 6px;
+
+    .container {
+      width: 100%;
+      max-width: 1200px;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: 60% 40%;
+      gap: 24px;
+      width: 100%;
+    }
+
+    @media (max-width: 900px) {
+      .grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 24px;
+      backdrop-filter: blur(15px);
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.05), var(--glow);
+      transition: all 0.3s ease;
+      animation: fadeIn 0.6s ease-out;
+    }
+
+    .card:hover {
+      transform: translateY(-6px);
+      box-shadow: 0 16px 40px rgba(0, 0, 0, 0.1), 0 0 40px rgba(109, 91, 255, 0.15);
+    }
+
+    .file-upload-wrapper {
+      position: relative;
+      width: 100%;
+    }
+
+    .file-upload-wrapper input[type="file"] {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      opacity: 0;
       cursor: pointer;
-      margin-top: 10px;
-      font-size: 15px;
+      z-index: 3;
     }
+
+    .file-upload-content {
+      border: 2px dashed var(--border);
+      border-radius: 12px;
+      background: rgba(255, 255, 255, 0.7);
+      height: 180px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      transition: all 0.3s ease;
+      text-align: center;
+      color: var(--text-secondary);
+      position: relative;
+      overflow: hidden;
+      z-index: 2;
+    }
+
+    .file-upload-content::before {
+      content: '';
+      position: absolute;
+      top: -100%;
+      left: 0;
+      width: 100%;
+      height: 200%;
+      background: linear-gradient(120deg, transparent, rgba(109, 91, 255, 0.15), transparent);
+      transform: rotate(15deg);
+      animation: shimmer 3s infinite;
+    }
+
+    .file-upload-content:hover {
+      border-color: var(--primary-accent);
+      background: #f5f4ff;
+      transform: scale(1.02);
+    }
+
+    @keyframes shimmer {
+      0% {
+        top: -100%;
+      }
+
+      100% {
+        top: 100%;
+      }
+    }
+
+    .upload-icon {
+      font-size: 2.5rem;
+      color: var(--primary-accent);
+      margin-bottom: 10px;
+      transition: transform 0.3s ease;
+    }
+
+    .file-upload-content:hover .upload-icon {
+      transform: translateY(-5px);
+    }
+
+    .file-upload-text {
+      font-weight: 600;
+      font-size: 16px;
+      color: var(--text-primary);
+    }
+
+    .file-upload-subtext {
+      font-size: 14px;
+      color: var(--text-secondary);
+    }
+
+    button {
+      background: linear-gradient(90deg, var(--primary-accent), var(--secondary-accent));
+      color: #fff;
+      border: none;
+      border-radius: 10px;
+      padding: 10px 18px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      font-size: 0.95rem;
+      box-shadow: 0 4px 14px rgba(109, 91, 255, 0.3);
+    }
+
+    button:hover:not(:disabled) {
+      transform: translateY(-2px);
+      box-shadow: 0 8px 20px rgba(109, 91, 255, 0.4);
+    }
+
     button:disabled {
-      background: gray;
+      background: #bfbdf5;
       cursor: not-allowed;
     }
-    #results {
-      margin-top: 25px;
-      display: none;
-      text-align: left;
-      width: 60%;
-      margin-left: auto;
-      margin-right: auto;
-      background: white;
-      padding: 20px;
-      border-radius: 8px;
-      box-shadow: 0 3px 10px rgba(0,0,0,0.17);
+
+    button.secondary-outline {
+      background: transparent;
+      color: var(--text-secondary);
+      border: 1px solid var(--border);
+      box-shadow: none;
     }
-    pre {
-      background: #f0f0f0;
-      padding: 10px;
-      border-radius: 5px;
-      overflow-x: auto;
+
+    button.danger {
+      background: #ff5b5b;
+      box-shadow: 0 4px 10px rgba(255, 91, 91, 0.3);
     }
+
+    .actions {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-top: 16px;
+    }
+
     #status {
-      font-size: 16px;
+      margin-top: 10px;
+      font-weight: 600;
+      font-size: 14px;
+      transition: opacity 0.3s ease;
+    }
+
+    #preview {
+      border-radius: 10px;
+      width: 100%;
+      max-height: 320px;
+      object-fit: contain;
       margin-top: 12px;
-      font-weight: bold;
+      display: none;
+      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
+      transition: transform 0.3s ease;
+    }
+
+    #preview:hover {
+      transform: scale(1.02);
+    }
+
+    .meta {
+      font-size: 14px;
+      color: var(--text-secondary);
+      margin-top: 8px;
+    }
+
+    #results {
+      margin-top: 20px;
+      display: none;
+      animation: fadeIn 0.8s ease forwards;
+    }
+
+    #results h3 {
+      font-size: 18px;
+      color: var(--text-primary);
+      margin-bottom: 12px;
+    }
+
+    /* AI Summary box (inline under chart) */
+    #summary-box {
+      display: none;
+      margin-top: 14px;
+      border: 1px solid var(--border);
+      background: #F9F9FB;
+      padding: 12px;
+      border-radius: 10px;
+    }
+
+    #summary-box h4 {
+      margin: 0 0 6px;
+      font-size: 15px;
+      color: var(--text-primary);
+    }
+
+    #summary {
+      margin: 0;
+      color: var(--text-primary);
+      font-size: 14px;
+    }
+
+    .history-title {
+      font-size: 18px;
+      margin-bottom: 12px;
+      color: var(--text-primary);
+    }
+
+    .history-list {
+      background: rgba(255, 255, 255, 0.8);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 0;
+      list-style: none;
+      max-height: 600px;
+      overflow-y: auto;
+      backdrop-filter: blur(10px);
+      box-shadow: inset 0 0 12px rgba(109, 91, 255, 0.05);
+    }
+
+    .history-item {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 10px;
+      cursor: pointer;
+      border-bottom: 1px solid var(--border);
+      transition: all 0.2s ease;
+    }
+
+    .history-item:hover {
+      background: rgba(109, 91, 255, 0.05);
+    }
+
+    .history-item.active {
+      background: var(--primary-accent);
+      color: #fff;
+    }
+
+    .thumb {
+      width: 56px;
+      height: 56px;
+      object-fit: cover;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: #fff;
+      box-shadow: 0 0 6px rgba(0, 0, 0, 0.05);
+    }
+
+    ::-webkit-scrollbar {
+      width: 8px;
+    }
+
+    ::-webkit-scrollbar-thumb {
+      background: rgba(109, 91, 255, 0.3);
+      border-radius: 4px;
+    }
+
+    @keyframes fadeIn {
+      from {
+        opacity: 0;
+        transform: translateY(10px);
+      }
+
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
     }
   </style>
 </head>
+
 <body>
+  <div class="container">
+    <h1>GallerAI</h1>
+    <p class="sub">Upload an image to detect labels and objects.</p>
 
-  <h1>AI Image Label Classifier</h1>
-  <p>Upload → S3 → Lambda → Rekognition → DynamoDB → Display!</p>
+    <div class="grid">
+      <!-- Main Content -->
+      <div class="card">
+        <div class="uploader">
+          <div class="file-upload-wrapper">
+            <input id="fileInput" type="file" accept="image/*" />
+            <div class="file-upload-content">
+              <div class="upload-icon">📁</div>
+              <div class="file-upload-text">Drag & Drop Image Here</div>
+              <div class="file-upload-subtext">or click to browse (Max 5MB)</div>
+            </div>
+          </div>
 
-  <input type="file" id="fileInput" accept="image/*"><br>
-  <button id="uploadBtn" disabled>Upload & Process</button>
+          <div class="actions">
+            <button id="uploadBtn" disabled>Analyze Image</button>
+            <button id="clearBtn" type="button" class="secondary-outline">Clear</button>
+            <button id="downloadBtn" type="button" class="secondary-outline" disabled>Download JSON</button>
+            <button id="deleteBtn" type="button" class="danger" disabled>Delete</button>
+          </div>
 
-  <br>
-  <img id="preview" />
+          <div id="status" class="status"></div>
+          <img id="preview" class="preview" alt="Preview" />
+          <div class="meta" id="meta"></div>
+        </div>
 
-  <p id="status"></p>
+        <div class="results" id="results">
+          <h3>Detected Labels</h3>
+          <canvas id="labelsChart"></canvas>
 
-  <div id="results">
-    <h3>Detected Labels:</h3>
-    <pre id="labels"></pre>
+          <!-- Inline AI Summary under chart -->
+          <div id="summary-box">
+            <h4>🧠 AI Summary</h4>
+            <p id="summary"></p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Sidebar -->
+      <div class="card">
+        <h3 class="history-title">Analysis Results</h3>
+        <ul id="history" class="history-list"></ul>
+      </div>
+    </div>
   </div>
 
   <script src="app.js"></script>
 </body>
+
 </html>
-
-
- -->
-
-
-
-
-
-
-
-
-
-
-
-
-<!DOCT<!DOCTYPE html>
-  <html lang="en">
-
-  <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>AI Image Label Classifier</title>
-
-    <!-- Chart.js for confidence bars -->
-    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-
-    <style>
-      :root {
-        --primary: #5a67ff;
-        --bg: #f7f7f7;
-        --card: #ffffff;
-        --muted: #6b7280;
-        --ok: #16a34a;
-        --warn: #d97706;
-        --err: #dc2626;
-      }
-
-      * {
-        box-sizing: border-box;
-      }
-
-      body {
-        margin: 0;
-        background: var(--bg);
-        font-family: Arial, Helvetica, sans-serif;
-        color: #111;
-      }
-
-      .container {
-        max-width: 1100px;
-        margin: 40px auto;
-        padding: 0 16px;
-      }
-
-      h1 {
-        margin: 0 0 6px;
-        font-size: 28px;
-      }
-
-      p.sub {
-        margin: 0 0 20px;
-        color: var(--muted);
-      }
-
-      /* Two-column layout */
-      .grid {
-        display: grid;
-        grid-template-columns: 1fr 340px;
-        gap: 16px;
-        align-items: start;
-      }
-
-      @media (max-width: 900px) {
-        .grid {
-          grid-template-columns: 1fr;
-        }
-      }
-
-      .card {
-        background: var(--card);
-        border-radius: 12px;
-        box-shadow: 0 8px 24px rgba(0, 0, 0, 0.08);
-        padding: 20px;
-      }
-
-      .uploader {
-        display: grid;
-        gap: 12px;
-        align-items: start;
-      }
-
-      input[type="file"] {
-        width: 100%;
-        padding: 12px;
-        border: 1px solid #e5e7eb;
-        border-radius: 8px;
-        background: #fff;
-      }
-
-      button {
-        padding: 10px 16px;
-        background: var(--primary);
-        color: #fff;
-        border: none;
-        border-radius: 8px;
-        cursor: pointer;
-        font-weight: 600;
-      }
-
-      button.secondary {
-        background: #111;
-      }
-
-      button.danger {
-        background: var(--err);
-      }
-
-      button:disabled {
-        background: #a5b4fc;
-        cursor: not-allowed;
-      }
-
-      .status {
-        margin-top: 6px;
-        font-weight: 600;
-        min-height: 1.4em;
-      }
-
-      .status.ok {
-        color: var(--ok);
-      }
-
-      .status.warn {
-        color: var(--warn);
-      }
-
-      .status.err {
-        color: var(--err);
-      }
-
-      .preview {
-        width: 100%;
-        max-height: 360px;
-        object-fit: contain;
-        border-radius: 10px;
-        border: 1px solid #e5e7eb;
-        display: none;
-        background: #fff;
-      }
-
-      .meta {
-        font-size: 14px;
-        color: var(--muted);
-        margin-top: 6px;
-      }
-
-      .actions {
-        display: flex;
-        gap: 8px;
-        flex-wrap: wrap;
-      }
-
-      .results {
-        margin-top: 16px;
-      }
-
-      canvas {
-        width: 100% !important;
-        height: 420px !important;
-      }
-
-      /* history panel */
-      .history-title {
-        margin: 0 0 10px;
-      }
-
-      .history-list {
-        list-style: none;
-        margin: 0;
-        padding: 0;
-        max-height: 600px;
-        overflow: auto;
-        border: 1px solid #e5e7eb;
-        border-radius: 10px;
-        background: #fff;
-      }
-
-      .history-item {
-        padding: 10px 12px;
-        border-bottom: 1px solid #eee;
-        display: flex;
-        flex-direction: column;
-        gap: 4px;
-        cursor: pointer;
-      }
-
-      .history-item:hover {
-        background: #f9fafb;
-      }
-
-      .history-file {
-        font-weight: 600;
-      }
-
-      .history-ts {
-        font-size: 12px;
-        color: var(--muted);
-      }
-    </style>
-  </head>
-
-  <body>
-    <div class="container">
-      <h1>AI Image Label Classifier</h1>
-      <p class="sub">Upload → S3 → Lambda → Rekognition → DynamoDB → Visual results</p>
-
-      <div class="grid">
-        <!-- Left: main -->
-        <div class="card">
-          <div class="uploader">
-            <input id="fileInput" type="file" accept="image/*" />
-            <div class="actions">
-              <button id="uploadBtn" disabled>Upload & Process</button>
-              <button id="clearBtn" type="button" class="secondary">Clear</button>
-              <button id="downloadBtn" type="button" class="secondary" disabled>Download JSON</button>
-              <button id="deleteBtn" type="button" class="danger" disabled>Delete</button>
-            </div>
-            <div id="status" class="status"></div>
-            <img id="preview" class="preview" alt="Preview" />
-            <div class="meta" id="meta"></div>
-          </div>
-
-          <div class="results" id="results">
-            <h3 style="margin:14px 0 10px;">Detected Labels</h3>
-            <canvas id="labelsChart"></canvas>
-          </div>
-        </div>
-
-        <!-- Right: history -->
-        <div class="card">
-          <h3 class="history-title">Recent Uploads</h3>
-          <ul id="history" class="history-list"></ul>
-        </div>
-      </div>
-    </div>
-
-    <script src="app.js"></script>
-  </body>
-
-  </html>
